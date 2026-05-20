@@ -157,15 +157,73 @@
 // };
 
 // export default ProfilePage;
-import React, { useContext } from "react";
+import React, { useContext, useState, useEffect } from "react";
 import axios from "axios";
 import { Context } from "../main";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
+import {
+  FaUserCircle,
+  FaPhone,
+  FaEnvelope,
+  FaCalendarAlt,
+  FaHome,
+  FaSignOutAlt,
+  FaUpload,
+  FaUserEdit,
+} from "react-icons/fa";
 
 const ProfilePage = () => {
   const { user, setUser, setIsAuthenticated } = useContext(Context);
   const navigate = useNavigate();
+
+  const [stats, setStats] = useState({
+    totalProperties: 0,
+    totalBookings: 0,
+  });
+
+  const [editOpen, setEditOpen] = useState(false);
+  const [editData, setEditData] = useState({
+    name: "",
+    phone: "",
+  });
+
+  useEffect(() => {
+    if (user) {
+      setEditData({
+        name: user.name || "",
+        phone: user.phone || "",
+      });
+
+      fetchStats();
+    }
+  }, [user]);
+
+  const fetchStats = async () => {
+    try {
+      if (user.role === "landlord") {
+        const res = await axios.get(
+          "http://localhost:4000/api/v1/user/landlord/stats",
+          { withCredentials: true }
+        );
+        setStats({
+          totalProperties: res.data.count || 0,
+          totalBookings: 0,
+        });
+      } else {
+        const res = await axios.get(
+          "http://localhost:4000/api/v1/user/tenant/stats",
+          { withCredentials: true }
+        );
+        setStats({
+          totalProperties: 0,
+          totalBookings: res.data.count || 0,
+        });
+      }
+    } catch (err) {
+      console.log(err);
+    }
+  };
 
   const handleRoleSwitch = async () => {
     try {
@@ -176,32 +234,185 @@ const ProfilePage = () => {
       );
 
       toast.success(data.message);
-
-      // ✅ instantly update user context
       setUser(data.user);
-      setIsAuthenticated(true);
 
-      // ✅ redirect based on new role
-      if (data.user.role === "landlord") navigate("/landlord");
-      else navigate("/tenant");
+      navigate(data.user.role === "landlord" ? "/landlord" : "/tenant");
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to switch role");
     }
   };
 
-  return (
-    <div className="max-w-md mx-auto bg-white p-6 rounded-xl shadow-md">
-      <h2 className="text-2xl font-semibold mb-3">Profile</h2>
-      <p><b>Name:</b> {user?.name}</p>
-      <p><b>Email:</b> {user?.email}</p>
-      <p><b>Role:</b> {user?.role}</p>
+  const handleLogout = async () => {
+    try {
+      await axios.get("http://localhost:4000/api/v1/user/logout", {
+        withCredentials: true,
+      });
 
-      <button
-        onClick={handleRoleSwitch}
-        className="mt-4 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-      >
-        Switch to {user?.role === "tenant" ? "Landlord" : "Tenant"}
-      </button>
+      setUser(null);
+      setIsAuthenticated(false);
+      toast.success("Logged out successfully");
+      navigate("/");
+    } catch (err) {
+      toast.error("Logout failed");
+    }
+  };
+
+  const handleEditSave = async () => {
+    try {
+      const { data } = await axios.put(
+        "http://localhost:4000/api/v1/user/update-profile",
+        editData,
+        { withCredentials: true }
+      );
+
+      toast.success("Profile updated");
+      setUser(data.user);
+      setEditOpen(false);
+    } catch (err) {
+      toast.error("Failed to update profile");
+    }
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto mt-12 px-4">
+      <div className="bg-white rounded-2xl shadow-lg p-8 border border-gray-100 relative">
+
+        {/* Profile Header */}
+        <div className="flex items-center gap-5">
+          <div className="relative">
+            <FaUserCircle className="text-7xl text-gray-400" />
+            <button
+              className="absolute bottom-0 right-0 p-1 bg-blue-600 text-white rounded-full text-xs"
+              onClick={() => setEditOpen(true)}
+            >
+              <FaUpload />
+            </button>
+          </div>
+
+          <div>
+            <h2 className="text-3xl font-bold">{user?.name}</h2>
+            <p className="text-gray-500">{user?.email}</p>
+
+            <span
+              className={`inline-block mt-2 px-3 py-1 rounded-full text-xs font-semibold ${
+                user?.role === "landlord"
+                  ? "bg-purple-100 text-purple-700"
+                  : "bg-blue-100 text-blue-700"
+              }`}
+            >
+              {user?.role?.toUpperCase()}
+            </span>
+          </div>
+        </div>
+
+        {/* Info Section */}
+        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+          <div className="p-4 bg-gray-50 rounded-xl shadow-sm">
+            <p className="flex items-center gap-2 text-gray-700">
+              <FaPhone className="text-gray-500" />
+              {user?.phone || "Not added"}
+            </p>
+          </div>
+
+          <div className="p-4 bg-gray-50 rounded-xl shadow-sm">
+            <p className="flex items-center gap-2 text-gray-700">
+              <FaCalendarAlt className="text-gray-500" />
+              Joined:{" "}
+              {user?.createdAt
+                ? new Date(user.createdAt).toLocaleDateString()
+                : "N/A"}
+            </p>
+          </div>
+
+          {user.role === "landlord" && (
+            <div className="p-4 bg-gray-50 rounded-xl shadow-sm">
+              <p className="flex items-center gap-2 text-gray-700">
+                <FaHome className="text-gray-500" />
+                Properties Posted: {stats.totalProperties}
+              </p>
+            </div>
+          )}
+
+          {user.role === "tenant" && (
+            <div className="p-4 bg-gray-50 rounded-xl shadow-sm">
+              <p className="flex items-center gap-2 text-gray-700">
+                <FaHome className="text-gray-500" />
+                Appointments Booked: {stats.totalBookings}
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Buttons */}
+        <div className="mt-8 flex flex-col gap-3">
+
+          <button
+            onClick={handleRoleSwitch}
+            className="px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl font-semibold hover:shadow-lg transition"
+          >
+            Switch to {user?.role === "tenant" ? "Landlord" : "Tenant"}
+          </button>
+
+          <button
+            onClick={handleLogout}
+            className="px-6 py-3 bg-red-600 text-white rounded-xl font-semibold hover:bg-red-700 flex items-center justify-center gap-2"
+          >
+            <FaSignOutAlt />
+            Logout
+          </button>
+        </div>
+      </div>
+
+      {/* Edit Profile Modal */}
+      {editOpen && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center">
+          <div className="bg-white p-6 rounded-xl shadow-xl w-full max-w-sm">
+
+            <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
+              <FaUserEdit />
+              Edit Profile
+            </h3>
+
+            <input
+              type="text"
+              className="w-full p-3 border rounded mb-3"
+              placeholder="Full Name"
+              value={editData.name}
+              onChange={(e) =>
+                setEditData((prev) => ({ ...prev, name: e.target.value }))
+              }
+            />
+
+            <input
+              type="text"
+              className="w-full p-3 border rounded mb-3"
+              placeholder="Phone Number"
+              value={editData.phone}
+              onChange={(e) =>
+                setEditData((prev) => ({ ...prev, phone: e.target.value }))
+              }
+            />
+
+            <div className="flex gap-3">
+              <button
+                className="flex-1 bg-gray-200 py-2 rounded-lg"
+                onClick={() => setEditOpen(false)}
+              >
+                Cancel
+              </button>
+
+              <button
+                className="flex-1 bg-blue-600 text-white py-2 rounded-lg"
+                onClick={handleEditSave}
+              >
+                Save
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
     </div>
   );
 };

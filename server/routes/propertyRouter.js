@@ -64,7 +64,7 @@ router.post(
       const {
         title,
         description,
-        price,
+        pricePerMonth,
         location,
         address,
         propertyType,
@@ -77,7 +77,7 @@ router.post(
       const property = new Property({
         title,
         description,
-        price,
+        pricePerMonth,
         location,
         address,
         propertyType,

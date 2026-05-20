@@ -38,6 +38,11 @@ export const cancelAppointment = async (id) => {
 // ==========================
 // 🏠 Properties
 // ==========================
+export const addProperty = async (formData) => {
+  return await API.post("/properties", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+};
 export const getAllProperties = async () => {
   const { data } = await API.get("/properties");
   return data;

@@ -184,12 +184,8 @@
 // }
 import React, { useEffect, useState, useContext } from "react";
 import { Context } from "../main";
-import {
-  getUserAppointments,
-  getAllProperties,
-  bookAppointment,
-  cancelAppointment
-} from "../services/api";
+import { getUserAppointments, getAllProperties, bookAppointment, cancelAppointment } from "../services/api";
+import axios from "axios";
 
 export default function AppointmentsPage() {
   const { user } = useContext(Context);
@@ -198,49 +194,36 @@ export default function AppointmentsPage() {
   const [selectedProperty, setSelectedProperty] = useState("");
   const [time, setTime] = useState("");
   const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState("");
 
   useEffect(() => {
     if (!user) {
-      setMessage("⚠️ Please log in to view appointments");
       setLoading(false);
       return;
     }
-
-    const loadData = async () => {
+    const load = async () => {
       try {
-        const apptRes = await getUserAppointments(user._id);
-        const propRes = await getAllProperties();
-
-        setAppointments(apptRes.appointments || []);
-        setProperties(propRes.properties || []);
+        const [apptRes, propRes] = await Promise.all([
+          axios.get(`http://localhost:4000/api/v1/appointments/user/${user._id}`, { withCredentials: true }).catch(() => ({ data: { appointments: [] } })),
+          axios.get("http://localhost:4000/api/v1/properties", { withCredentials: true }),
+        ]);
+        setAppointments(apptRes.data.appointments || []);
+        setProperties((propRes.data.properties || []).map((p) => ({ ...p, id: p._id })));
       } catch (err) {
-        setMessage("Failed to load data.");
+        console.error(err);
       } finally {
         setLoading(false);
       }
     };
-
-    loadData();
+    load();
   }, [user]);
 
   const handleBook = async () => {
     if (!selectedProperty || !time) return alert("Select property & time");
-
     try {
       setLoading(true);
-
-      const res = await bookAppointment({
-        propertyId: selectedProperty,
-        userId: user._id,
-        time,
-      });
-
-      alert(res.message || "Booked!");
-
-      const updated = await getUserAppointments(user._id);
-      setAppointments(updated.appointments || []);
-
+      await axios.post("http://localhost:4000/api/v1/appointments", { propertyId: selectedProperty, userId: user._id, time }, { withCredentials: true });
+      const res = await axios.get(`http://localhost:4000/api/v1/appointments/user/${user._id}`, { withCredentials: true });
+      setAppointments(res.data.appointments || []);
       setSelectedProperty("");
       setTime("");
     } catch (err) {
@@ -252,9 +235,8 @@ export default function AppointmentsPage() {
 
   const handleCancel = async (id) => {
     if (!window.confirm("Cancel appointment?")) return;
-
     try {
-      await cancelAppointment(id);
+      await axios.delete(`http://localhost:4000/api/v1/appointments/${id}`, { withCredentials: true });
       setAppointments((prev) => prev.filter((a) => a._id !== id));
     } catch (err) {
       alert("Cancel failed");
@@ -267,47 +249,26 @@ export default function AppointmentsPage() {
     <div className="max-w-5xl mx-auto mt-10 p-6 bg-white rounded-lg shadow">
       <h1 className="text-2xl font-bold text-center">My Appointments</h1>
 
-      {/* BOOK NEW */}
       <div className="mt-6 p-4 bg-gray-50 rounded-lg shadow-sm">
-        <select className="w-full p-2 border rounded mb-3"
-          value={selectedProperty}
-          onChange={(e) => setSelectedProperty(e.target.value)}>
+        <select className="w-full p-2 border rounded mb-3" value={selectedProperty} onChange={(e) => setSelectedProperty(e.target.value)}>
           <option value="">Select Property</option>
-          {properties.map((p) => (
-            <option key={p._id} value={p._id}>
-              {p.title} - {p.location}
-            </option>
-          ))}
+          {properties.map((p) => <option key={p._id} value={p._id}>{p.title} - {p.location}</option>)}
         </select>
 
-        <input type="datetime-local"
-          className="w-full p-2 border rounded mb-3"
-          value={time}
-          onChange={(e) => setTime(e.target.value)} />
-
-        <button onClick={handleBook}
-          className="w-full bg-blue-600 text-white p-2 rounded">
-          Book Appointment
-        </button>
+        <input type="datetime-local" className="w-full p-2 border rounded mb-3" value={time} onChange={(e) => setTime(e.target.value)} />
+        <button onClick={handleBook} className="w-full bg-blue-600 text-white p-2 rounded">Book Appointment</button>
       </div>
 
-      {/* LIST */}
       <div className="mt-6 space-y-4">
         {appointments.map((appt) => (
-          <div key={appt._id}
-            className="p-4 border rounded-lg flex justify-between bg-gray-50">
+          <div key={appt._id} className="p-4 border rounded-lg flex justify-between bg-gray-50">
             <div>
-              <h2 className="font-semibold">{appt.propertyId.title}</h2>
-              <p>📍 {appt.propertyId.location}</p>
+              <h2 className="font-semibold">{appt.propertyId?.title || "Property"}</h2>
+              <p>📍 {appt.propertyId?.location || "N/A"}</p>
               <p>⏰ {new Date(appt.time).toLocaleString()}</p>
               <p>Status: {appt.status}</p>
             </div>
-
-            <button
-              onClick={() => handleCancel(appt._id)}
-              className="bg-red-500 text-white px-4 py-2 rounded">
-              Cancel
-            </button>
+            <button onClick={() => handleCancel(appt._id)} className="bg-red-500 text-white px-4 py-2 rounded">Cancel</button>
           </div>
         ))}
       </div>

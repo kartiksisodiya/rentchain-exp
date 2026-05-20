@@ -2,99 +2,95 @@ import React, { useState } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
 
-const PaymentFlow = ({ propertyId, type = "security" }) => {
+/**
+ * Props:
+ *  - propertyId (string) required
+ *  - months (number) default 1
+ *  - onSuccess (fn) optional; receives backend verify response
+ */
+export default function PaymentFlow({ propertyId, months = 1, onSuccess }) {
   const [loading, setLoading] = useState(false);
 
-  const handlePayment = async () => {
+  const createOrderAndOpen = async () => {
+    if (!propertyId) return toast.error("Property ID missing");
+
     try {
       setLoading(true);
-
-      // Step 1️⃣ — Create Razorpay Order
-      const { data: orderData } = await axios.post(
+      const { data } = await axios.post(
         "http://localhost:4000/api/v1/payment/order",
-        { propertyId, type },
+        { propertyId, months },
         { withCredentials: true }
       );
 
-      const { key, amount, orderId } = orderData;
-
-      if (!window.Razorpay) {
-        toast.error("Razorpay SDK not loaded.");
-        setLoading(false);
+      if (!data?.success) {
+        toast.error(data?.message || "Failed to create order");
         return;
       }
 
-      // Step 2️⃣ — Initialize Razorpay Checkout
+      const key = data.key || process.env.REACT_APP_RAZORPAY_KEY_ID || data.key_id;
+      const orderId = data.orderId || data.id || data.order_id;
+      const amountPaise = data.amountPaise ?? data.amount ?? data.amount_in_paise;
+
+      if (!window.Razorpay) {
+        const s = document.createElement("script");
+        s.src = "https://checkout.razorpay.com/v1/checkout.js";
+        document.body.appendChild(s);
+        await new Promise((r) => (s.onload = r));
+      }
+
       const options = {
         key,
-        amount: amount * 100,
+        amount: amountPaise,
         currency: "INR",
-        name: "AcroRent",
-        description: "Secure property payment",
+        name: "RentChain / AcroRent",
+        description: "Security Deposit",
         order_id: orderId,
         handler: async (response) => {
-          const { razorpay_payment_id, razorpay_order_id, razorpay_signature } = response;
-
           try {
-            // Step 3️⃣ — Verify Payment (backend auto-deploys contract)
-            const { data: verifyRes } = await axios.post(
+            const verifyRes = await axios.post(
               "http://localhost:4000/api/v1/payment/verify",
               {
-                razorpay_order_id,
-                razorpay_payment_id,
-                razorpay_signature,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+                propertyId,
+                months,
               },
               { withCredentials: true }
             );
 
-            if (verifyRes.contractAddress) {
-              toast.success(
-                `✅ Payment Verified! Contract deployed at ${verifyRes.contractAddress}`
-              );
+            if (verifyRes.data?.success) {
+              toast.success("Payment verified and booking created ✅");
+              if (typeof onSuccess === "function") onSuccess(verifyRes.data);
             } else {
-              toast.success("✅ Payment verified successfully");
+              toast.error(verifyRes.data?.message || "Verification failed");
             }
           } catch (err) {
-            console.error(err);
-            toast.error(err.response?.data?.message || "Error verifying payment");
+            console.error("verify error", err);
+            toast.error(err.response?.data?.message || "Verification error");
           }
         },
-        prefill: {
-          name: "Tenant User",
-          email: "tenant@example.com",
-        },
+        prefill: { name: "", email: "" },
         theme: { color: "#2563EB" },
       };
 
-      const razorpay = new window.Razorpay(options);
-      razorpay.open();
+      const rzp = new window.Razorpay(options);
+      rzp.open();
     } catch (err) {
-      console.error(err);
-      toast.error(err.response?.data?.message || "Payment initiation failed");
+      console.error("create order error", err);
+      toast.error(err.response?.data?.message || "Could not create order");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="p-4 rounded-xl bg-gray-100 shadow-md max-w-md mx-auto mt-4">
-      <h3 className="text-xl font-semibold mb-2 text-gray-800">Pay & Create Contract</h3>
-      <p className="text-sm text-gray-600 mb-3">
-        Complete payment securely — a blockchain contract will be auto-created on Sepolia after
-        successful payment.
-      </p>
-
-      <button
-        disabled={loading}
-        onClick={handlePayment}
-        className={`px-5 py-2.5 rounded-lg font-semibold ${
-          loading ? "bg-gray-400" : "bg-blue-600 hover:bg-blue-700"
-        } text-white w-full`}
-      >
-        {loading ? "Processing..." : "Pay Now"}
-      </button>
-    </div>
+    <button
+      onClick={createOrderAndOpen}
+      disabled={loading}
+      className={`w-full py-2 rounded-lg text-white ${loading ? "bg-gray-400" : "bg-purple-600 hover:bg-purple-700"}`}
+    >
+      {loading ? "Processing..." : "Pay Security Deposit"}
+    </button>
   );
-};
-
-export default PaymentFlow;
+}

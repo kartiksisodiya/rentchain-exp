@@ -200,6 +200,9 @@ import Auth from "./pages/Auth";
 import OtpVerification from "./pages/OtpVerification";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
+import About from "./pages/About";
+import Faq from "./pages/Faq";
+
 
 import sampleProperties from "./data/sampleProperties";
 
@@ -249,6 +252,9 @@ export default function App() {
           <Route path="/" element={<Home properties={properties} />} />
           <Route path="/tenant" element={<TenantPage properties={properties} setProperties={setProperties} />} />
           <Route path="/property/:id" element={<PropertyDetail properties={properties} />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/faq" element={<Faq />} />
+
 
           <Route path="/auth" element={<Auth />} />
           <Route path="/otp-verification/:email/:phone" element={<OtpVerification />} />
