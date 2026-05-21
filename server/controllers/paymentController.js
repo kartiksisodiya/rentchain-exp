@@ -200,82 +200,165 @@
 // };
 // controllers/paymentController.js
 // controllers/paymentController.js
+
 import crypto from "crypto";
+
 import Payment from "../models/Payment.js";
 import Property from "../models/Property.js";
 import Booking from "../models/Booking.js";
+
 import { getRazorpay } from "../utils/razorpayInstance.js";
 
-// =========================================================
-// 1️⃣ CREATE RAZORPAY ORDER (ONLY FOR REAL LISTED PROPERTIES)
-// =========================================================
-export const createOrder = async (req, res) => {
+import { generateLeasePDF } from "../services/pdfService.js";
+
+import { deployRentalContract } from "../services/blockchainService.js";
+
+/* =========================================================
+   1️⃣ CREATE RAZORPAY ORDER
+========================================================= */
+export const createOrder = async (
+  req,
+  res
+) => {
   try {
-    const { propertyId, months = 1 } = req.body;
 
-    if (!propertyId)
-      return res.status(400).json({ success: false, message: "propertyId required" });
+    const {
+      propertyId,
+      months = 1,
+    } = req.body;
 
-    // Must be a valid MongoDB ObjectId
-    const property = await Property.findById(propertyId).populate("landlord");
+    if (!propertyId) {
 
-    if (!property)
-      return res.status(404).json({ success: false, message: "Property not found" });
+      return res.status(400).json({
+        success: false,
+        message:
+          "propertyId required",
+      });
+    }
 
-    // Months validation
-    const monthsNum = Math.max(1, Number(months));
+    // Fetch Property
+    const property =
+      await Property.findById(
+        propertyId
+      ).populate("landlord");
 
-    // Compute rent + deposit
-    const rentPerMonth = Number(property.pricePerMonth);
-    const deposit = Number(property.securityDeposit || rentPerMonth);
+    if (!property) {
 
-    const rentTotal = rentPerMonth * monthsNum;
-    const totalINR = rentTotal + deposit;
+      return res.status(404).json({
+        success: false,
+        message:
+          "Property not found",
+      });
+    }
 
-    const amountPaise = Math.round(totalINR * 100);
+    // Validate months
+    const monthsNum = Math.max(
+      1,
+      Number(months)
+    );
 
+    // Financial calculations
+    const rentPerMonth =
+      Number(
+        property.pricePerMonth
+      );
+
+    const deposit = Number(
+      property.securityDeposit ||
+        rentPerMonth
+    );
+
+    const rentTotal =
+      rentPerMonth * monthsNum;
+
+    const totalINR =
+      rentTotal + deposit;
+
+    const amountPaise =
+      Math.round(totalINR * 100);
+
+    // Razorpay instance
     const rzp = getRazorpay();
-    if (!rzp)
-      return res.status(500).json({ success: false, message: "Razorpay instance error" });
+
+    if (!rzp) {
+
+      return res.status(500).json({
+        success: false,
+        message:
+          "Razorpay instance error",
+      });
+    }
 
     // Create Razorpay Order
-    const order = await rzp.orders.create({
-      amount: amountPaise,
-      currency: "INR",
-      receipt: `booking_${Date.now()}`,
-    });
+    const order =
+      await rzp.orders.create({
+        amount: amountPaise,
+        currency: "INR",
+        receipt: `booking_${Date.now()}`,
+      });
 
-    // Save payment record
-    const payment = await Payment.create({
-      userId: req.user._id,
-      propertyId,
-      amount: totalINR,
-      paymentType: "move_in",
-      razorpayOrderId: order.id,
-      status: "pending",
-    });
+    // Save payment
+    const payment =
+      await Payment.create({
+        userId:
+          req.user._id,
+
+        propertyId,
+
+        amount: totalINR,
+
+        paymentType:
+          "move_in",
+
+        recipientRole:
+          "owner",
+
+        razorpayOrderId:
+          order.id,
+
+        status: "pending",
+      });
 
     return res.status(201).json({
       success: true,
-      key: process.env.RAZORPAY_KEY_ID,
+
+      key:
+        process.env
+          .RAZORPAY_KEY_ID,
+
       orderId: order.id,
+
       amountPaise,
+
       months: monthsNum,
-      paymentId: payment._id,
+
+      paymentId:
+        payment._id,
     });
 
   } catch (err) {
-    console.error("createOrder error:", err);
-    return res.status(500).json({ success: false, message: err.message });
+
+    console.error(
+      "createOrder error:",
+      err
+    );
+
+    return res.status(500).json({
+      success: false,
+      message: err.message,
+    });
   }
 };
 
-
-// =========================================================
-// 2️⃣ VERIFY PAYMENT
-// =========================================================
-export const verifyPayment = async (req, res) => {
+/* =========================================================
+   2️⃣ VERIFY PAYMENT + CREATE LEASE BOOKING
+========================================================= */
+export const verifyPayment = async (
+  req,
+  res
+) => {
   try {
+
     const {
       razorpay_order_id,
       razorpay_payment_id,
@@ -284,71 +367,337 @@ export const verifyPayment = async (req, res) => {
       months,
     } = req.body;
 
-    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature)
-      return res.status(400).json({ success: false, message: "Missing fields" });
+    // Validation
+    if (
+      !razorpay_order_id ||
+      !razorpay_payment_id ||
+      !razorpay_signature
+    ) {
 
-    const keySecret = process.env.RAZORPAY_KEY_SECRET;
-
-    const generatedHash = crypto
-      .createHmac("sha256", keySecret)
-      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
-      .digest("hex");
-
-    if (generatedHash !== razorpay_signature) {
-      // Mark failed if exists
-      const failedPayment = await Payment.findOne({ razorpayOrderId: razorpay_order_id });
-      if (failedPayment) {
-        failedPayment.status = "failed";
-        await failedPayment.save();
-      }
-      return res.status(400).json({ success: false, message: "Invalid signature" });
+      return res.status(400).json({
+        success: false,
+        message:
+          "Missing fields",
+      });
     }
 
-    // Mark payment as PAID
-    const payment = await Payment.findOneAndUpdate(
-      { razorpayOrderId: razorpay_order_id },
-      {
-        status: "paid",
-        razorpayPaymentId: razorpay_payment_id,
-        razorpaySignature: razorpay_signature,
-      },
-      { new: true }
+    // Verify Signature
+    const keySecret =
+      process.env
+        .RAZORPAY_KEY_SECRET;
+
+    const generatedHash =
+      crypto
+        .createHmac(
+          "sha256",
+          keySecret
+        )
+        .update(
+          `${razorpay_order_id}|${razorpay_payment_id}`
+        )
+        .digest("hex");
+
+    // Invalid signature
+    if (
+      generatedHash !==
+      razorpay_signature
+    ) {
+
+      const failedPayment =
+        await Payment.findOne({
+          razorpayOrderId:
+            razorpay_order_id,
+        });
+
+      if (failedPayment) {
+
+        failedPayment.status =
+          "failed";
+
+        await failedPayment.save();
+      }
+
+      return res.status(400).json({
+        success: false,
+        message:
+          "Invalid signature",
+      });
+    }
+
+    // Mark payment PAID
+    const payment =
+      await Payment.findOneAndUpdate(
+        {
+          razorpayOrderId:
+            razorpay_order_id,
+        },
+        {
+          status: "paid",
+
+          razorpayPaymentId:
+            razorpay_payment_id,
+
+          razorpaySignature:
+            razorpay_signature,
+        },
+        {
+          new: true,
+        }
+      );
+
+    if (!payment) {
+
+      return res.status(404).json({
+        success: false,
+        message:
+          "Payment record not found",
+      });
+    }
+
+    // Fetch Property
+    const property =
+      await Property.findById(
+        propertyId
+      ).populate("landlord");
+
+    if (!property) {
+
+      return res.status(404).json({
+        success: false,
+        message:
+          "Property not found",
+      });
+    }
+
+    // Financial calculations
+    const monthsNum = Math.max(
+      1,
+      Number(months)
     );
 
-    if (!payment)
-      return res.status(404).json({ success: false, message: "Payment record not found" });
+    const rentTotal =
+      Number(
+        property.pricePerMonth
+      ) * monthsNum;
 
-    // Fetch property
-    const property = await Property.findById(propertyId).populate("landlord");
-    if (!property)
-      return res.status(404).json({ success: false, message: "Property not found" });
+    const deposit = Number(
+      property.securityDeposit ||
+        property.pricePerMonth
+    );
 
-    const monthsNum = Math.max(1, Number(months));
-    const rentTotal = Number(property.pricePerMonth) * monthsNum;
-    const deposit = Number(property.securityDeposit || property.pricePerMonth);
+    // Create booking + lease agreement
+    const booking =
+      await Booking.create({
+        propertyId:
+          property._id,
 
-    // Create booking
-    const booking = await Booking.create({
-      propertyId: property._id,
-      tenantId: req.user._id,
-      landlordId: property.landlord._id,
-      monthsBooked: monthsNum,
-      rentTotalINR: rentTotal,
-      depositINR: deposit,
-      paymentId: payment._id,
-      status: "active",
-      startDate: new Date(),
-    });
+        tenantId:
+          req.user._id,
 
-    return res.json({
+        landlordId:
+          property.landlord._id,
+
+        startDate:
+          new Date(),
+
+        monthsBooked:
+          monthsNum,
+
+        rentTotalINR:
+          rentTotal,
+
+        depositINR:
+          deposit,
+
+        refundAmount:
+          deposit,
+
+        paymentId:
+          payment._id,
+
+        // Lease starts unsigned
+        status:
+          "pending",
+
+        // Default lease terms
+        leaseTerms: {
+          smokingAllowed:
+            false,
+
+          petsAllowed:
+            false,
+
+          lateFeePercent:
+            5,
+
+          maintenanceResponsibility:
+            "landlord",
+
+          utilityResponsibility:
+            "tenant",
+
+          guestPolicy:
+            "Guests allowed up to 7 days",
+        },
+
+        // Deposit refund rules
+        damagePolicy: {
+          noDamageRefundPercent:
+            100,
+
+          minorDamageRefundPercent:
+            90,
+
+          moderateDamageRefundPercent:
+            60,
+
+          severeDamageRefundPercent:
+            20,
+        },
+
+        // Blockchain placeholders
+        contractAddress:
+          "",
+
+        deploymentTxHash:
+          "",
+
+        escrowTxHash:
+          "",
+
+        ledgerTxHash:
+          "",
+
+        // Lease state
+        tenantSigned:
+          false,
+
+        landlordSigned:
+          false,
+
+        damageLevel:
+          "none",
+
+        disputeRaised:
+          false,
+      });
+
+    /* =====================================================
+       DEPLOY SMART CONTRACT
+    ===================================================== */
+
+    const tenantWallet =
+      req.user.walletAddress;
+
+    const landlordWallet =
+      property.landlord
+        .walletAddress;
+
+    if (
+      tenantWallet &&
+      landlordWallet
+    ) {
+
+      console.log(
+        "DEPLOYING SMART CONTRACT..."
+      );
+
+      const deployment =
+        await deployRentalContract(
+          tenantWallet,
+          landlordWallet
+        );
+
+      if (
+        deployment.success
+      ) {
+
+        booking.contractAddress =
+          deployment.contractAddress;
+
+        booking.deploymentTxHash =
+          deployment.txHash;
+
+        await booking.save();
+
+        console.log(
+          "SMART CONTRACT DEPLOYED:",
+          deployment.contractAddress
+        );
+
+      } else {
+
+        console.log(
+          "DEPLOYMENT FAILED:",
+          deployment.error
+        );
+      }
+
+    } else {
+
+      console.log(
+        "Wallet addresses missing. Skipping deployment."
+      );
+    }
+
+    /* =====================================================
+       POPULATE BOOKING
+    ===================================================== */
+
+    const populatedBooking =
+      await Booking.findById(
+        booking._id
+      )
+        .populate(
+          "propertyId"
+        )
+        .populate(
+          "tenantId",
+          "name email walletAddress"
+        )
+        .populate(
+          "landlordId",
+          "name email walletAddress"
+        );
+
+    /* =====================================================
+       GENERATE LEASE AGREEMENT PDF
+    ===================================================== */
+
+    const pdfUrl =
+      await generateLeasePDF(
+        populatedBooking
+      );
+
+    // Save PDF URL
+    populatedBooking.leasePdfUrl =
+      pdfUrl;
+
+    await populatedBooking.save();
+
+    return res.status(200).json({
       success: true,
-      message: "Payment verified, booking created",
+
+      message:
+        "Payment verified, lease agreement & blockchain contract created",
+
       payment,
-      booking,
+
+      booking:
+        populatedBooking,
     });
 
   } catch (err) {
-    console.error("verifyPayment error:", err);
-    return res.status(500).json({ success: false, message: err.message });
+
+    console.error(
+      "verifyPayment error:",
+      err
+    );
+
+    return res.status(500).json({
+      success: false,
+      message: err.message,
+    });
   }
 };
+

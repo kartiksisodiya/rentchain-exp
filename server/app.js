@@ -120,6 +120,7 @@ import landlordRoutes from "./routes/landlordRoutes.js";
 import paymentRoutes from "./routes/paymentRoutes.js";
 import contractRoutes from "./routes/contractRoutes.js";
 import requestRoutes from "./routes/requestRoutes.js";
+import bookingRoutes from "./routes/bookingRoutes.js";
 
 // Automation
 import { createDefaultAdmin } from "./automation/createDefaultAdmin.js";
@@ -156,6 +157,7 @@ app.use("/api/v1/landlord", landlordRoutes);
 app.use("/api/v1/payment", paymentRoutes);
 app.use("/api/v1/contract", contractRoutes);
 app.use("/api/v1/requests", requestRoutes);
+app.use("/api/v1/bookings", bookingRoutes);
 // Health Check
 app.get("/health", (req, res) => {
   res.status(200).json({ status: "OK", timestamp: new Date() });

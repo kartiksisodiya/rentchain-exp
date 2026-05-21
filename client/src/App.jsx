@@ -202,7 +202,8 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import About from "./pages/About";
 import Faq from "./pages/Faq";
-
+import MyBookings from "./pages/MyBookings";
+import LandlordBookings from "./pages/LandlordBookings";
 
 import sampleProperties from "./data/sampleProperties";
 
@@ -220,7 +221,9 @@ export default function App() {
           ...p,
           id: p._id || p.id,
           images: p.images?.length
-            ? p.images.map((img) => (img.startsWith("http") ? img : `http://localhost:4000/${img}`))
+            ? p.images.map((img) =>
+                img.startsWith("http") ? img : `http://localhost:4000/${img}`,
+              )
             : ["/sample/placeholder.jpg"],
         }));
         // merge with sampleProperties if desired
@@ -238,11 +241,11 @@ export default function App() {
     location.pathname.startsWith("/otp-verification") ||
     location.pathname.startsWith("/password");
 
- const ProtectedRoute = ({ children, role }) => {
-  if (!isAuthenticated) return <Navigate to="/auth" replace />;
-  if (role && user?.role !== role) return <Navigate to="/" replace />;
-  return children;
-};
+  const ProtectedRoute = ({ children, role }) => {
+    if (!isAuthenticated) return <Navigate to="/auth" replace />;
+    if (role && user?.role !== role) return <Navigate to="/" replace />;
+    return children;
+  };
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -250,17 +253,31 @@ export default function App() {
       <main className="flex-1 container mx-auto px-4 py-8">
         <Routes>
           <Route path="/" element={<Home properties={properties} />} />
-          <Route path="/tenant" element={<TenantPage properties={properties} setProperties={setProperties} />} />
-          <Route path="/property/:id" element={<PropertyDetail properties={properties} />} />
+          <Route
+            path="/tenant"
+            element={
+              <TenantPage
+                properties={properties}
+                setProperties={setProperties}
+              />
+            }
+          />
+          <Route
+            path="/property/:id"
+            element={<PropertyDetail properties={properties} />}
+          />
+          <Route path="/my-bookings" element={<MyBookings />} />
           <Route path="/about" element={<About />} />
           <Route path="/faq" element={<Faq />} />
 
-
           <Route path="/auth" element={<Auth />} />
-          <Route path="/otp-verification/:email/:phone" element={<OtpVerification />} />
+          <Route
+            path="/otp-verification/:email/:phone"
+            element={<OtpVerification />}
+          />
           <Route path="/password/forgot" element={<ForgotPassword />} />
           <Route path="/password/reset/:token" element={<ResetPassword />} />
-
+          <Route path="/landlord-bookings" element={<LandlordBookings />} />
           <Route
             path="/landlord"
             element={

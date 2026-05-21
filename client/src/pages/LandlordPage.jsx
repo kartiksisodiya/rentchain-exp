@@ -464,260 +464,804 @@
 // }
 // src/pages/LandlordPage.jsx
 // src/pages/LandlordPage.jsx
-import React, { useEffect, useState, useContext } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import React, {
+  useEffect,
+  useState,
+  useContext,
+} from "react";
+
+import {
+  motion,
+  AnimatePresence,
+} from "framer-motion";
+
 import { useNavigate } from "react-router-dom";
+
 import axios from "axios";
+
 import PropertyCard from "../components/PropertyCard";
 import SubmitProperty from "../pages/SubmitProperty";
+
 import { Context } from "../main";
 
-/**
- * LandlordPage
- * - Loads backend properties belonging to the logged-in landlord (my properties)
- * - Shows Tenant Requests and Payment tab (lightweight)
- * - Keeps full CRUD buttons for edit/delete
- */
 export default function LandlordPage() {
-  const navigate = useNavigate();
-  const { user, setUser } = useContext(Context);
 
-  const [activeTab, setActiveTab] = useState("listings");
-  const [properties, setProperties] = useState([]);
-  const [requests, setRequests] = useState([]);
-  const [isTenantMode, setIsTenantMode] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
+
+  const { user, setUser } =
+    useContext(Context);
+
+  const [activeTab, setActiveTab] =
+    useState("listings");
+
+  const [properties, setProperties] =
+    useState([]);
+
+  const [requests, setRequests] =
+    useState([]);
+
+  const [bookings, setBookings] =
+    useState([]);
+
+  const [isTenantMode, setIsTenantMode] =
+    useState(false);
+
+  const [loading, setLoading] =
+    useState(true);
 
   useEffect(() => {
-    setIsTenantMode(user?.role !== "landlord");
+
+    setIsTenantMode(
+      user?.role !== "landlord"
+    );
+
   }, [user]);
 
-  // Fetch landlord properties from backend
+  /* =========================================
+     FETCH PROPERTIES
+  ========================================= */
   const fetchProperties = async () => {
+
     try {
-      const res = await axios.get("http://localhost:4000/api/v1/properties/my", { withCredentials: true });
-      const mapped = (res.data.properties || []).map((p) => ({
-        ...p,
-        images: p.images?.length ? p.images.map((img) => (img.startsWith("http") ? img : `http://localhost:4000/${img}`)) : ["/sample/placeholder.jpg"],
-      }));
+
+      const res = await axios.get(
+        "http://localhost:4000/api/v1/properties/my",
+        {
+          withCredentials: true,
+        }
+      );
+
+      const mapped =
+        (res.data.properties || []).map(
+          (p) => ({
+            ...p,
+
+            images: p.images?.length
+              ? p.images.map((img) =>
+                  img.startsWith("http")
+                    ? img
+                    : `http://localhost:4000/${img}`
+                )
+              : ["/sample/placeholder.jpg"],
+          })
+        );
+
       setProperties(mapped);
+
     } catch (err) {
-      console.error("Failed to fetch my properties", err);
+
+      console.error(err);
+
       setProperties([]);
     }
   };
 
+  /* =========================================
+     FETCH REQUESTS
+  ========================================= */
   const fetchRequests = async () => {
-    try {
-      const res = await axios.get("http://localhost:4000/api/v1/requests", { withCredentials: true });
-      let real = res.data.requests || [];
 
-      // Provide sample fallback if none
-      if (real.length === 0) {
-        real = [
-          {
-            _id: "sample-req-1",
-            tenant: { name: "Demo Tenant" },
-            message: "I'd like to view this property.",
-            property: { title: "Sample Property" },
-            isSample: true,
-          },
-        ];
-      }
-      setRequests(real);
-    } catch (err) {
-      console.error("Requests fetch error", err);
-      setRequests([
+    try {
+
+      const res = await axios.get(
+        "http://localhost:4000/api/v1/requests",
         {
-          _id: "sample-req-1",
-          tenant: { name: "Demo Tenant" },
-          message: "I'd like to view this property.",
-          property: { title: "Sample Property" },
-          isSample: true,
-        },
-      ]);
+          withCredentials: true,
+        }
+      );
+
+      setRequests(
+        res.data.requests || []
+      );
+
+    } catch (err) {
+
+      console.error(err);
+
+      setRequests([]);
+    }
+  };
+
+  /* =========================================
+     FETCH BOOKINGS
+  ========================================= */
+  const fetchBookings = async () => {
+
+    try {
+
+      const res = await axios.get(
+        "http://localhost:4000/api/v1/bookings/landlord",
+        {
+          withCredentials: true,
+        }
+      );
+
+      setBookings(
+        res.data.bookings || []
+      );
+
+    } catch (err) {
+
+      console.error(err);
+
+      setBookings([]);
     }
   };
 
   useEffect(() => {
+
     (async () => {
+
       setLoading(true);
-      await Promise.all([fetchProperties(), fetchRequests()]);
+
+      await Promise.all([
+        fetchProperties(),
+        fetchRequests(),
+        fetchBookings(),
+      ]);
+
       setLoading(false);
+
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, []);
 
-  // Toggle role
+  /* =========================================
+     TOGGLE ROLE
+  ========================================= */
   const handleToggle = async () => {
-    const newRole = isTenantMode ? "landlord" : "tenant";
+
+    const newRole =
+      isTenantMode
+        ? "landlord"
+        : "tenant";
+
     setIsTenantMode((s) => !s);
 
     try {
-      const res = await axios.patch("http://localhost:4000/api/v1/user/role", { role: newRole }, { withCredentials: true });
-      if (res.data.user && setUser) setUser(res.data.user);
-      navigate(newRole === "tenant" ? "/tenant" : "/landlord");
+
+      const res = await axios.patch(
+        "http://localhost:4000/api/v1/user/role",
+        {
+          role: newRole,
+        },
+        {
+          withCredentials: true,
+        }
+      );
+
+      if (
+        res.data.user &&
+        setUser
+      ) {
+
+        setUser(res.data.user);
+      }
+
+      navigate(
+        newRole === "tenant"
+          ? "/tenant"
+          : "/landlord"
+      );
+
     } catch (err) {
-      console.error("Role change failed", err);
-      alert("Unable to change role");
+
+      console.error(err);
+
+      alert(
+        "Unable to change role"
+      );
+
       setIsTenantMode((s) => !s);
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm("Delete property?")) return;
-    try {
-      await axios.delete(`http://localhost:4000/api/v1/properties/${id}`, { withCredentials: true });
-      setProperties((prev) => prev.filter((p) => (p._id || p.id) !== id));
-    } catch (err) {
-      console.error("Delete failed", err);
-      alert("Unable to delete property");
-    }
-  };
+  /* =========================================
+     DELETE PROPERTY
+  ========================================= */
+  const handleDelete = async (
+    id
+  ) => {
 
-  const handleAccept = async (reqId, isSample) => {
-    if (isSample) return alert("Cannot accept sample request.");
+    if (
+      !window.confirm(
+        "Delete property?"
+      )
+    )
+      return;
+
     try {
-      const res = await axios.put(`http://localhost:4000/api/v1/requests/${reqId}/accept`, {}, { withCredentials: true });
-      setRequests((prev) => prev.map((r) => (r._id === reqId ? res.data.request : r)));
-      alert("Request accepted.");
+
+      await axios.delete(
+        `http://localhost:4000/api/v1/properties/${id}`,
+        {
+          withCredentials: true,
+        }
+      );
+
+      setProperties((prev) =>
+        prev.filter(
+          (p) =>
+            (p._id || p.id) !== id
+        )
+      );
+
     } catch (err) {
+
       console.error(err);
-      alert("Accept failed");
+
+      alert(
+        "Unable to delete property"
+      );
     }
   };
 
-  const handleReject = async (reqId, isSample) => {
-    if (isSample) return alert("Cannot reject sample request.");
-    if (!window.confirm("Reject request?")) return;
-    try {
-      await axios.put(`http://localhost:4000/api/v1/requests/${reqId}/reject`, {}, { withCredentials: true });
-      setRequests((prev) => prev.filter((r) => r._id !== reqId));
-    } catch (err) {
-      console.error(err);
-      alert("Reject failed");
-    }
-  };
+  const fadeSlide = {
+    initial: {
+      opacity: 0,
+      y: 10,
+    },
 
-  const fadeSlide = { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -10 }, transition: { duration: 0.35 } };
+    animate: {
+      opacity: 1,
+      y: 0,
+    },
+
+    exit: {
+      opacity: 0,
+      y: -10,
+    },
+
+    transition: {
+      duration: 0.35,
+    },
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 p-6 space-y-10">
+
       {/* HEADER */}
       <section className="flex justify-between items-center flex-wrap gap-4">
+
         <div>
-          <h1 className="text-3xl md:text-4xl font-bold">Manage Your Properties</h1>
-          <p className="text-gray-500 mt-2">Add, review, and handle tenant requests all in one place.</p>
+
+          <h1 className="text-3xl md:text-4xl font-bold">
+            Manage Your Properties
+          </h1>
+
+          <p className="text-gray-500 mt-2">
+            Add, review, and handle tenant requests.
+          </p>
+
         </div>
 
         <div className="flex items-center gap-3">
-          <span className={`text-sm font-medium ${!isTenantMode ? "text-red-500" : "text-gray-500"}`}>Landlord</span>
 
-          <div onClick={handleToggle} className={`w-14 h-7 flex items-center rounded-full p-1 cursor-pointer ${isTenantMode ? "bg-red-500" : "bg-gray-300"}`}>
-            <div className={`w-6 h-6 bg-white rounded-full shadow-md transform transition-transform ${isTenantMode ? "translate-x-7" : "translate-x-0"}`} />
+          <span
+            className={`text-sm font-medium ${
+              !isTenantMode
+                ? "text-red-500"
+                : "text-gray-500"
+            }`}
+          >
+            Landlord
+          </span>
+
+          <div
+            onClick={handleToggle}
+            className={`w-14 h-7 flex items-center rounded-full p-1 cursor-pointer ${
+              isTenantMode
+                ? "bg-red-500"
+                : "bg-gray-300"
+            }`}
+          >
+
+            <div
+              className={`w-6 h-6 bg-white rounded-full shadow-md transform transition-transform ${
+                isTenantMode
+                  ? "translate-x-7"
+                  : "translate-x-0"
+              }`}
+            />
+
           </div>
 
-          <span className={`text-sm font-medium ${isTenantMode ? "text-red-500" : "text-gray-500"}`}>Tenant</span>
+          <span
+            className={`text-sm font-medium ${
+              isTenantMode
+                ? "text-red-500"
+                : "text-gray-500"
+            }`}
+          >
+            Tenant
+          </span>
+
         </div>
       </section>
 
       {/* TABS */}
       <div className="flex justify-center mb-6">
+
         <div className="flex space-x-2 bg-white rounded-full shadow-md p-1">
+
           {[
-            { id: "listings", label: "My Listings" },
-            { id: "add", label: "Add Property" },
-            { id: "requests", label: "Tenant Requests" },
-            { id: "payments", label: "Payments" },
+            {
+              id: "listings",
+              label: "My Listings",
+            },
+
+            {
+              id: "add",
+              label: "Add Property",
+            },
+
+            {
+              id: "requests",
+              label: "Tenant Requests",
+            },
+
+            {
+              id: "bookings",
+              label:
+                "Lease Management",
+            },
           ].map((tab) => (
-            <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`px-4 py-2 rounded-full ${activeTab === tab.id ? "bg-red-500 text-white shadow" : "text-gray-700 hover:bg-gray-200"}`}>
+            <button
+              key={tab.id}
+              onClick={() =>
+                setActiveTab(tab.id)
+              }
+              className={`px-4 py-2 rounded-full ${
+                activeTab === tab.id
+                  ? "bg-red-500 text-white shadow"
+                  : "text-gray-700 hover:bg-gray-200"
+              }`}
+            >
               {tab.label}
             </button>
           ))}
+
         </div>
       </div>
 
       {/* CONTENT */}
       <div className="bg-white shadow-lg rounded-xl p-6">
+
         <AnimatePresence mode="wait">
+
           {/* LISTINGS */}
           {activeTab === "listings" && (
-            <motion.section key="listings" {...fadeSlide} className="space-y-4">
-              <h3 className="text-2xl font-bold mb-4">My Listings</h3>
+            <motion.section
+              key="listings"
+              {...fadeSlide}
+              className="space-y-4"
+            >
+
+              <h3 className="text-2xl font-bold mb-4">
+                My Listings
+              </h3>
 
               {loading ? (
+
                 <div>Loading...</div>
+
               ) : properties.length ? (
+
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {properties.map((property) => (
-                    <motion.div key={property._id || property.id} whileHover={{ scale: 1.02 }} className="relative">
-                      <PropertyCard p={property} currentUser={user} />
 
-                      <div className="absolute top-2 left-2">
-                        <button onClick={() => navigate(`/edit-property/${property._id || property.id}`)} className="bg-blue-500 text-white px-2 py-1 rounded text-sm">
-                          Edit
-                        </button>
-                      </div>
+                  {properties.map(
+                    (property) => (
 
-                      <div className="absolute top-2 right-2">
-                        <button onClick={() => handleDelete(property._id || property.id)} className="bg-red-500 text-white px-2 py-1 rounded text-sm">
-                          Delete
-                        </button>
-                      </div>
-                    </motion.div>
-                  ))}
+                      <motion.div
+                        key={
+                          property._id ||
+                          property.id
+                        }
+                        whileHover={{
+                          scale: 1.02,
+                        }}
+                        className="relative"
+                      >
+
+                        <PropertyCard
+                          p={property}
+                          currentUser={user}
+                        />
+
+                        <div className="absolute top-2 right-2">
+
+                          <button
+                            onClick={() =>
+                              handleDelete(
+                                property._id ||
+                                  property.id
+                              )
+                            }
+                            className="bg-red-500 text-white px-2 py-1 rounded text-sm"
+                          >
+                            Delete
+                          </button>
+
+                        </div>
+
+                      </motion.div>
+                    )
+                  )}
+
                 </div>
+
               ) : (
-                <p className="text-gray-500 text-center">No properties yet.</p>
+
+                <p className="text-gray-500 text-center">
+                  No properties yet.
+                </p>
+
               )}
+
             </motion.section>
           )}
 
-          {/* ADD */}
+          {/* ADD PROPERTY */}
           {activeTab === "add" && (
-            <motion.section key="add" {...fadeSlide} className="max-w-3xl mx-auto space-y-6">
-              <SubmitProperty setProperties={(newList) => setProperties((prev) => [newList[0], ...prev])} />
+            <motion.section
+              key="add"
+              {...fadeSlide}
+              className="max-w-3xl mx-auto"
+            >
+
+              <SubmitProperty
+                setProperties={(
+                  newList
+                ) =>
+                  setProperties(
+                    (prev) => [
+                      newList[0],
+                      ...prev,
+                    ]
+                  )
+                }
+              />
+
             </motion.section>
           )}
 
-          {/* REQUESTS */}
-          {activeTab === "requests" && (
-            <motion.section key="requests" {...fadeSlide} className="space-y-4">
-              <h3 className="text-2xl font-bold mb-4">Tenant Requests</h3>
+          {/* BOOKINGS */}
+          {activeTab === "bookings" && (
+            <motion.section
+              key="bookings"
+              {...fadeSlide}
+              className="space-y-6"
+            >
 
-              {requests.length ? (
-                requests.map((req) => (
-                  <div key={req._id} className="bg-gray-50 p-4 rounded-lg flex justify-between items-center">
-                    <div>
-                      <p className="font-semibold">{req.tenant?.name || "Unknown"}</p>
-                      <p className="text-gray-600 text-sm">{req.message}</p>
-                      <p className="text-xs text-gray-400 mt-1">For: {req.property?.title || "Property"}</p>
-                    </div>
+              <h3 className="text-3xl font-bold">
+                Lease & Booking Management
+              </h3>
 
-                    <div className="space-x-2">
-                      <button disabled={req.isSample} onClick={() => handleAccept(req._id, req.isSample)} className={`px-4 py-1 rounded-lg text-white ${req.isSample ? "bg-gray-400 cursor-not-allowed" : "bg-green-500"}`}>
-                        Accept
-                      </button>
+              {bookings.length === 0 ? (
 
-                      <button disabled={req.isSample} onClick={() => handleReject(req._id, req.isSample)} className={`px-4 py-1 rounded-lg text-white ${req.isSample ? "bg-gray-400 cursor-not-allowed" : "bg-red-500"}`}>
-                        Reject
-                      </button>
-                    </div>
-                  </div>
-                ))
+                <p>No bookings yet.</p>
+
               ) : (
-                <p className="text-center text-gray-500">No tenant requests yet.</p>
+
+                <div className="grid gap-8">
+
+                  {bookings.map(
+                    (booking) => (
+
+                      <div
+                        key={booking._id}
+                        className="bg-gray-50 rounded-2xl shadow overflow-hidden border"
+                      >
+
+                        <img
+                          src={
+                            booking
+                              .propertyId
+                              ?.images?.[0]
+                              ? booking
+                                  .propertyId
+                                  .images[0]
+                                  .startsWith(
+                                    "http"
+                                  )
+                                ? booking
+                                    .propertyId
+                                    .images[0]
+                                : `http://localhost:4000/${booking.propertyId.images[0]}`
+                              : "/sample/placeholder.jpg"
+                          }
+                          alt=""
+                          className="w-full h-72 object-cover"
+                        />
+
+                        <div className="p-6">
+
+                          <h2 className="text-3xl font-bold">
+                            {
+                              booking
+                                .propertyId
+                                ?.title
+                            }
+                          </h2>
+
+                          <p className="mt-2 text-gray-500">
+                            📍{" "}
+                            {
+                              booking
+                                .propertyId
+                                ?.location
+                            }
+                          </p>
+
+                          <div className="mt-6 space-y-3">
+
+                            <p>
+                              Tenant:
+                              {" "}
+                              {
+                                booking
+                                  .tenantId
+                                  ?.name
+                              }
+                            </p>
+
+                            <p>
+                              Status:
+                              {" "}
+
+                              <span className="capitalize text-green-600 font-bold">
+                                {
+                                  booking.status
+                                }
+                              </span>
+                            </p>
+
+                            <p>
+                              Rent:
+                              {" "}
+                              ₹
+                              {
+                                booking.rentTotalINR
+                              }
+                            </p>
+
+                            <p>
+                              Deposit:
+                              {" "}
+                              ₹
+                              {
+                                booking.depositINR
+                              }
+                            </p>
+
+                            <p>
+                              Refund:
+                              {" "}
+                              ₹
+                              {
+                                booking.refundAmount
+                              }
+                            </p>
+
+                          </div>
+
+                          {/* ACTIONS */}
+                          <div className="flex flex-wrap gap-4 mt-8">
+
+                            {!booking.landlordSigned && (
+                              <button
+                                onClick={async () => {
+
+                                  try {
+
+                                    const res =
+                                      await axios.put(
+                                        `http://localhost:4000/api/v1/bookings/${booking._id}/landlord-sign`,
+                                        {},
+                                        {
+                                          withCredentials: true,
+                                        }
+                                      );
+
+                                    alert(
+                                      res.data.message
+                                    );
+
+                                    fetchBookings();
+
+                                  } catch (error) {
+
+                                    console.error(
+                                      error
+                                    );
+
+                                    alert(
+                                      "Failed to sign lease"
+                                    );
+                                  }
+                                }}
+                                className="bg-blue-600 text-white px-5 py-3 rounded-xl"
+                              >
+                                Sign Lease
+                              </button>
+                            )}
+
+                            <button
+                              onClick={async () => {
+
+                                const damageLevel =
+                                  prompt(
+                                    "Damage level: none / minor / moderate / severe"
+                                  );
+
+                                if (
+                                  !damageLevel
+                                )
+                                  return;
+
+                                const damageDescription =
+                                  prompt(
+                                    "Damage description"
+                                  );
+
+                                const estimatedRepairCost =
+                                  prompt(
+                                    "Estimated repair cost"
+                                  );
+
+                                try {
+
+                                  const res =
+                                    await axios.put(
+                                      `http://localhost:4000/api/v1/bookings/${booking._id}/report-damage`,
+                                      {
+                                        damageLevel,
+                                        damageDescription,
+                                        estimatedRepairCost,
+                                      },
+                                      {
+                                        withCredentials: true,
+                                      }
+                                    );
+
+                                  alert(
+                                    `Refund Amount: ₹${res.data.refundAmount}`
+                                  );
+
+                                  fetchBookings();
+
+                                } catch (error) {
+
+                                  console.error(
+                                    error
+                                  );
+
+                                  alert(
+                                    "Failed to report damage"
+                                  );
+                                }
+                              }}
+                              className="bg-yellow-500 text-white px-5 py-3 rounded-xl"
+                            >
+                              Report Damage
+                            </button>
+
+                            <button
+                              onClick={async () => {
+
+                                try {
+
+                                  const res =
+                                    await axios.put(
+                                      `http://localhost:4000/api/v1/bookings/${booking._id}/complete`,
+                                      {},
+                                      {
+                                        withCredentials: true,
+                                      }
+                                    );
+
+                                  alert(
+                                    res.data.message
+                                  );
+
+                                  fetchBookings();
+
+                                } catch (error) {
+
+                                  console.error(
+                                    error
+                                  );
+
+                                  alert(
+                                    "Failed to complete lease"
+                                  );
+                                }
+                              }}
+                              className="bg-green-600 text-white px-5 py-3 rounded-xl"
+                            >
+                              Complete Lease
+                            </button>
+
+                            <button
+                              onClick={async () => {
+
+                                try {
+
+                                  const res =
+                                    await axios.put(
+                                      `http://localhost:4000/api/v1/bookings/${booking._id}/release-refund`,
+                                      {},
+                                      {
+                                        withCredentials: true,
+                                      }
+                                    );
+
+                                  alert(
+                                    `Refund Released: ₹${res.data.refundAmount}`
+                                  );
+
+                                  fetchBookings();
+
+                                } catch (error) {
+
+                                  console.error(
+                                    error
+                                  );
+
+                                  alert(
+                                    "Failed to release refund"
+                                  );
+                                }
+                              }}
+                              className="bg-purple-600 text-white px-5 py-3 rounded-xl"
+                            >
+                              Release Refund
+                            </button>
+
+                            {booking.leasePdfUrl && (
+                              <a
+                                href={`http://localhost:4000${booking.leasePdfUrl}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="bg-black text-white px-5 py-3 rounded-xl"
+                              >
+                                Download Agreement
+                              </a>
+                            )}
+
+                          </div>
+
+                        </div>
+                      </div>
+                    )
+                  )}
+
+                </div>
               )}
+
             </motion.section>
           )}
 
-          {/* PAYMENTS */}
-          {activeTab === "payments" && (
-            <motion.section key="payments" {...fadeSlide}>
-              <h3 className="text-2xl font-bold mb-4">Payment History</h3>
-              <p className="text-gray-500">Payments are shown here when available from backend.</p>
-            </motion.section>
-          )}
         </AnimatePresence>
       </div>
     </div>

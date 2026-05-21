@@ -59,7 +59,7 @@ const paymentSchema = new mongoose.Schema(
     },
     recipientRole: {
       type: String,
-      enum: ["admin", "landlord"],
+      enum: ["admin", "landlord","owner"],
       required: true,
     },
     razorpayOrderId: String,

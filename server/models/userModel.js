@@ -26,7 +26,11 @@ const userSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
-
+    walletAddress: {
+  type: String,
+  trim: true,
+  default: "",
+},
     // ✅ Role-based access: tenant, landlord, admin
     role: {
       type: String,
