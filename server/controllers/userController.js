@@ -458,3 +458,58 @@ export const switchRole = catchAsyncError(async (req, res, next) => {
     user: updatedUser,
   });
 });
+
+export const saveWalletAddress =
+  async (
+    req,
+    res
+  ) => {
+
+    try {
+
+      const {
+        walletAddress,
+      } = req.body;
+
+      if (
+        !walletAddress
+      ) {
+
+        return res.status(400).json({
+          success: false,
+          message:
+            "Wallet address required",
+        });
+      }
+
+      const user =
+        await User.findByIdAndUpdate(
+          req.user._id,
+          {
+            walletAddress,
+          },
+          {
+            new: true,
+          }
+        );
+
+      return res.status(200).json({
+        success: true,
+        message:
+          "Wallet connected successfully",
+        user,
+      });
+
+    } catch (error) {
+
+      console.error(
+        error
+      );
+
+      return res.status(500).json({
+        success: false,
+        message:
+          error.message,
+      });
+    }
+  };

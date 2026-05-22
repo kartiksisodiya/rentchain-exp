@@ -479,8 +479,14 @@ import { useNavigate } from "react-router-dom";
 
 import axios from "axios";
 
+import Web3 from "web3";
+
 import PropertyCard from "../components/PropertyCard";
 import SubmitProperty from "../pages/SubmitProperty";
+
+import {
+  RENTAL_ESCROW_ABI,
+} from "../contracts/RentalEscrowABI";
 
 import { Context } from "../main";
 
@@ -715,6 +721,81 @@ export default function LandlordPage() {
       );
     }
   };
+
+  /* =========================================
+     BLOCKCHAIN LANDLORD SIGN
+  ========================================= */
+  const handleBlockchainSign =
+    async (booking) => {
+
+      try {
+
+        if (
+          !window.ethereum
+        ) {
+
+          alert(
+            "MetaMask not installed"
+          );
+
+          return;
+        }
+
+        const accounts =
+          await window.ethereum.request(
+            {
+              method:
+                "eth_requestAccounts",
+            }
+          );
+
+        const wallet =
+          accounts[0];
+
+        const web3 =
+          new Web3(
+            window.ethereum
+          );
+
+        const contract =
+          new web3.eth.Contract(
+            RENTAL_ESCROW_ABI,
+            booking.contractAddress
+          );
+
+        const tx =
+          await contract.methods
+            .approve()
+            .send({
+              from: wallet,
+            });
+
+        await axios.put(
+          `http://localhost:4000/api/v1/bookings/${booking._id}/landlord-sign`,
+          {
+            blockchainTxHash:
+              tx.transactionHash,
+          },
+          {
+            withCredentials: true,
+          }
+        );
+
+        alert(
+          "Lease signed on blockchain"
+        );
+
+        fetchBookings();
+
+      } catch (error) {
+
+        console.error(error);
+
+        alert(
+          "Blockchain signing failed"
+        );
+      }
+    };
 
   const fadeSlide = {
     initial: {
@@ -1013,6 +1094,51 @@ export default function LandlordPage() {
                             }
                           </p>
 
+                          {/* BLOCKCHAIN DETAILS */}
+                          {booking.contractAddress && (
+
+                            <div className="mt-6 bg-gray-900 text-white rounded-xl p-5">
+
+                              <h3 className="text-xl font-bold mb-4">
+                                Blockchain Lease
+                              </h3>
+
+                              <div className="space-y-3 break-all">
+
+                                <p>
+                                  Contract:
+                                  <br />
+                                  <span className="text-green-400">
+                                    {
+                                      booking.contractAddress
+                                    }
+                                  </span>
+                                </p>
+
+                                <p>
+                                  Deployment Tx:
+                                  <br />
+                                  <span className="text-blue-400">
+                                    {
+                                      booking.deploymentTxHash
+                                    }
+                                  </span>
+                                </p>
+
+                                <a
+                                  href={`https://sepolia.etherscan.io/address/${booking.contractAddress}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-block mt-3 bg-white text-black px-4 py-2 rounded-lg font-semibold"
+                                >
+                                  View on Explorer
+                                </a>
+
+                              </div>
+
+                            </div>
+                          )}
+
                           <div className="mt-6 space-y-3">
 
                             <p>
@@ -1063,6 +1189,36 @@ export default function LandlordPage() {
                               }
                             </p>
 
+                            <p>
+                              Tenant Signed:
+                              {" "}
+
+                              <span className={`font-bold ${
+                                booking.tenantSigned
+                                  ? "text-green-600"
+                                  : "text-red-500"
+                              }`}>
+                                {booking.tenantSigned
+                                  ? "YES"
+                                  : "NO"}
+                              </span>
+                            </p>
+
+                            <p>
+                              Landlord Signed:
+                              {" "}
+
+                              <span className={`font-bold ${
+                                booking.landlordSigned
+                                  ? "text-green-600"
+                                  : "text-red-500"
+                              }`}>
+                                {booking.landlordSigned
+                                  ? "YES"
+                                  : "NO"}
+                              </span>
+                            </p>
+
                           </div>
 
                           {/* ACTIONS */}
@@ -1070,39 +1226,14 @@ export default function LandlordPage() {
 
                             {!booking.landlordSigned && (
                               <button
-                                onClick={async () => {
-
-                                  try {
-
-                                    const res =
-                                      await axios.put(
-                                        `http://localhost:4000/api/v1/bookings/${booking._id}/landlord-sign`,
-                                        {},
-                                        {
-                                          withCredentials: true,
-                                        }
-                                      );
-
-                                    alert(
-                                      res.data.message
-                                    );
-
-                                    fetchBookings();
-
-                                  } catch (error) {
-
-                                    console.error(
-                                      error
-                                    );
-
-                                    alert(
-                                      "Failed to sign lease"
-                                    );
-                                  }
-                                }}
+                                onClick={() =>
+                                  handleBlockchainSign(
+                                    booking
+                                  )
+                                }
                                 className="bg-blue-600 text-white px-5 py-3 rounded-xl"
                               >
-                                Sign Lease
+                                Sign Lease On-Chain
                               </button>
                             )}
 

@@ -587,33 +587,76 @@
 // src/pages/PropertyDetail.jsx
 
 // src/pages/PropertyDetail.jsx
-import React, { useState } from "react";
+import React, {
+  useState,
+} from "react";
+
 import { useParams } from "react-router-dom";
+
 import PaymentFlow from "../components/PaymentFlow";
+
 import sampleData from "../data/sampleProperties";
 
-export default function PropertyDetail({ properties = [] }) {
-  const { id } = useParams();
-  const [months, setMonths] = useState(1);
+export default function PropertyDetail({
+  properties = [],
+}) {
 
-  console.log("URL Param ID =", id);
+  const { id } =
+    useParams();
 
-  // 1️⃣ Try backend property
+  const [months, setMonths] =
+    useState(1);
+
+  console.log(
+    "URL Param ID =",
+    id
+  );
+
+  /* =========================================
+     FIND PROPERTY
+  ========================================= */
+
+  // Backend property
   let property =
-    properties.find((p) => String(p._id) === String(id)) ||
-    properties.find((p) => String(p.id) === String(id));
+    properties.find(
+      (p) =>
+        String(p._id) ===
+        String(id)
+    ) ||
 
-  // 2️⃣ Fallback sample data
+    properties.find(
+      (p) =>
+        String(p.id) ===
+        String(id)
+    );
+
+  // Sample fallback
   if (!property) {
-    property = sampleData.find((p) => String(p.id) === String(id));
-    if (property) {
-      property.images = property.images.map((img) =>
-        img.startsWith("/") ? img : "/" + img,
+
+    property =
+      sampleData.find(
+        (p) =>
+          String(p.id) ===
+          String(id)
       );
+
+    if (property) {
+
+      property.images =
+        property.images.map(
+          (img) =>
+            img.startsWith("/")
+              ? img
+              : "/" + img
+        );
     }
   }
 
+  /* =========================================
+     NOT FOUND
+  ========================================= */
   if (!property) {
+
     return (
       <div className="text-center mt-10 text-xl text-red-500">
         Property not found ❌
@@ -623,100 +666,380 @@ export default function PropertyDetail({ properties = [] }) {
 
   return (
     <div className="section-card max-w-6xl mx-auto px-4 py-8">
+
       <div className="grid md:grid-cols-3 gap-8">
+
         {/* LEFT SIDE */}
         <div className="md:col-span-2">
+
+          {/* IMAGES */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
-            {property.images?.map((img, idx) => (
-              <img
-                key={idx}
-                src={img}
-                alt="Property"
-                className="w-full h-48 object-cover rounded-xl shadow"
-              />
-            ))}
+
+            {property.images?.map(
+              (
+                img,
+                idx
+              ) => (
+
+                <img
+                  key={idx}
+                  src={img}
+                  alt="Property"
+                  className="w-full h-48 object-cover rounded-xl shadow"
+                />
+              )
+            )}
+
           </div>
 
-          <h1 className="text-3xl font-bold">{property.title}</h1>
+          {/* TITLE */}
+          <h1 className="text-3xl font-bold">
+            {property.title}
+          </h1>
+
+          {/* LOCATION */}
           <p className="text-gray-600 mb-4">
-            📍 {property.address || property.location}
+            📍{" "}
+            {property.address ||
+              property.location}
           </p>
 
-          <h2 className="text-xl font-semibold mb-2">About this property</h2>
-          <p className="text-gray-700 mb-6">{property.description}</p>
+          {/* ABOUT */}
+          <h2 className="text-xl font-semibold mb-2">
+            About this property
+          </h2>
 
+          <p className="text-gray-700 mb-6">
+            {
+              property.description
+            }
+          </p>
+
+          {/* PROPERTY DETAILS */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-y-3 text-sm">
+
             <p>
-              <strong>Type:</strong> {property.propertyType || property.type}
+              <strong>
+                Type:
+              </strong>{" "}
+              {property.propertyType ||
+                property.type}
             </p>
+
             <p>
-              <strong>Area:</strong> {property.area} sq ft
+              <strong>
+                Area:
+              </strong>{" "}
+              {property.area} sq ft
             </p>
+
             <p>
-              <strong>Bedrooms:</strong> {property.bedrooms}
+              <strong>
+                Bedrooms:
+              </strong>{" "}
+              {property.bedrooms}
             </p>
+
             <p>
-              <strong>Bathrooms:</strong> {property.bathrooms}
+              <strong>
+                Bathrooms:
+              </strong>{" "}
+              {property.bathrooms}
             </p>
+
             <p>
-              <strong>Status:</strong> {property.status || "Available"}
+              <strong>
+                Status:
+              </strong>{" "}
+              {property.status ||
+                "Available"}
             </p>
+
           </div>
+
         </div>
 
         {/* RIGHT SIDE */}
         <aside className="bg-gray-50 p-6 rounded-2xl border shadow-sm h-fit">
+
+          {/* PRICE */}
           <div className="text-3xl font-bold text-red-500">
             ₹ {property.price}
           </div>
+
           <div className="text-sm text-gray-600">
-            {property.bedrooms} bd • {property.bathrooms} ba • {property.area}{" "}
-            sqft
+            {
+              property.bedrooms
+            }{" "}
+            bd •{" "}
+            {
+              property.bathrooms
+            }{" "}
+            ba •{" "}
+            {property.area} sqft
           </div>
 
-          {/* MONTH SELECTION */}
+          {/* MONTHS */}
           <div className="mt-6">
+
             <label className="font-semibold text-sm">
               Select Months of Rent
             </label>
+
             <select
               value={months}
-              onChange={(e) => setMonths(Number(e.target.value))}
+              onChange={(
+                e
+              ) =>
+                setMonths(
+                  Number(
+                    e.target.value
+                  )
+                )
+              }
               className="w-full border mt-1 p-2 rounded-lg"
             >
-              {[1, 2, 3, 4, 5, 6].map((m) => (
-                <option key={m} value={m}>
-                  {m} month{m > 1 ? "s" : ""}
+
+              {[
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+              ].map((m) => (
+
+                <option
+                  key={m}
+                  value={m}
+                >
+                  {m} month
+                  {m > 1
+                    ? "s"
+                    : ""}
                 </option>
               ))}
+
             </select>
+
           </div>
 
           {/* PAYMENT SECTION */}
           <div className="mt-6">
-            <h3 className="text-lg font-semibold mb-3">Total Payment</h3>
 
-            <p className="text-gray-600 mb-2">
-              Security Deposit = 1 Month Rent
+            <h3 className="text-lg font-semibold mb-3">
+              Total Payment
+            </h3>
+
+            <p className="text-gray-600 mb-4">
+              Security Deposit
+              = 1 Month Rent
               <br />
-              Rent = {months} Month(s)
+              Rent = {months}{" "}
+              Month(s)
             </p>
 
-            {/* ONE BUTTON → SECURITY + RENT (merged) */}
+            {/* PAYMENT OPTIONS */}
             {property._id ? (
-              <PaymentFlow
-                propertyId={property._id}
-                months={months}
-                onSuccess={() => console.log("Payment completed")}
-              />
+
+              <div className="space-y-5">
+
+                {/* =====================================
+                    RAZORPAY PAYMENT
+                ===================================== */}
+                <div className="bg-white border rounded-xl p-4 shadow-sm">
+
+                  <h4 className="font-semibold text-lg mb-2">
+                    Pay with Razorpay
+                  </h4>
+
+                  <p className="text-sm text-gray-500 mb-4">
+                    Traditional INR payment using cards, UPI, wallets and net banking.
+                  </p>
+
+                  <PaymentFlow
+                    propertyId={
+                      property._id
+                    }
+                    months={months}
+                    onSuccess={() =>
+                      console.log(
+                        "Razorpay payment completed"
+                      )
+                    }
+                  />
+
+                </div>
+
+                {/* =====================================
+                    BLOCKCHAIN PAYMENT
+                ===================================== */}
+                <div className="bg-gray-900 text-white rounded-xl p-5 shadow-lg">
+
+                  <h4 className="font-semibold text-lg mb-2">
+                    Pay with MetaMask (Escrow)
+                  </h4>
+
+                  <p className="text-sm text-gray-300 mb-4">
+                    Lock your security deposit inside blockchain escrow smart contracts.
+                  </p>
+
+                  {/* BENEFITS */}
+                  <div className="space-y-2 text-sm text-gray-300 mb-5">
+
+                    <p>
+                      ✅ Decentralized escrow
+                    </p>
+
+                    <p>
+                      ✅ Immutable agreements
+                    </p>
+
+                    <p>
+                      ✅ On-chain refunds
+                    </p>
+
+                    <p>
+                      ✅ MetaMask protected
+                    </p>
+
+                  </div>
+
+                  {/* PAY BUTTON */}
+                  <button
+                    onClick={async () => {
+
+                      try {
+
+                        if (
+                          !window.ethereum
+                        ) {
+
+                          alert(
+                            "MetaMask not installed"
+                          );
+
+                          return;
+                        }
+
+                        // Connect Wallet
+                        const accounts =
+                          await window.ethereum.request(
+                            {
+                              method:
+                                "eth_requestAccounts",
+                            }
+                          );
+
+                        const wallet =
+                          accounts[0];
+
+                        // Dynamic Web3 Import
+                        const Web3 =
+                          (
+                            await import(
+                              "web3"
+                            )
+                          ).default;
+
+                        const web3 =
+                          new Web3(
+                            window.ethereum
+                          );
+
+                        // Dynamic ABI Import
+                        const {
+                          RENTAL_ESCROW_ABI,
+                        } =
+                          await import(
+                            "../contracts/RentalEscrowABI"
+                          );
+
+                        // Validate Contract
+                        if (
+                          !property.contractAddress
+                        ) {
+
+                          alert(
+                            "Escrow contract not deployed yet"
+                          );
+
+                          return;
+                        }
+
+                        // Smart Contract
+                        const contract =
+                          new web3.eth.Contract(
+                            RENTAL_ESCROW_ABI,
+                            property.contractAddress
+                          );
+
+                        // Example ETH amount
+                        // Replace with real conversion later
+                        const depositETH =
+                          "0.01";
+
+                        const valueWei =
+                          web3.utils.toWei(
+                            depositETH,
+                            "ether"
+                          );
+
+                        // BLOCKCHAIN ESCROW DEPOSIT
+                        const tx =
+                          await contract.methods
+                            .deposit()
+                            .send({
+                              from:
+                                wallet,
+
+                              value:
+                                valueWei,
+                            });
+
+                        console.log(
+                          "BLOCKCHAIN DEPOSIT SUCCESS",
+                          tx
+                        );
+
+                        alert(
+                          "Deposit locked successfully in blockchain escrow"
+                        );
+
+                      } catch (error) {
+
+                        console.error(
+                          error
+                        );
+
+                        alert(
+                          "Blockchain payment failed"
+                        );
+                      }
+                    }}
+                    className="w-full bg-white text-black font-semibold py-3 rounded-xl hover:bg-gray-200 transition"
+                  >
+                    Pay On-Chain with MetaMask
+                  </button>
+
+                </div>
+
+              </div>
+
             ) : (
+
               <div className="text-red-500 text-sm mt-4">
                 Payment unavailable for sample properties
               </div>
+
             )}
+
           </div>
+
         </aside>
+
       </div>
+
     </div>
   );
 }

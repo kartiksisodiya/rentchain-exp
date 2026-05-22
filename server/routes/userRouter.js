@@ -11,6 +11,9 @@ import {
 } from "../controllers/userController.js";
 
 import { isAuthenticated } from "../middlewares/auth.js";
+import {
+  saveWalletAddress,
+} from "../controllers/userController.js";
 
 const router = express.Router();
 
@@ -22,8 +25,15 @@ router.get("/logout", isAuthenticated, logout);
 router.get("/me", isAuthenticated, getUser);
 router.post("/password/forgot", forgotPassword);
 router.put("/password/reset/:token", resetPassword);
+router.put(
+  "/wallet",
+  isAuthenticated,
+  saveWalletAddress
+);
 
 // 🔹 Role Switching Route
 router.put("/switch-role", isAuthenticated, switchRole); // ✅ added this
+
+
 
 export default router;
