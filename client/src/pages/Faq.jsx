@@ -1,131 +1,327 @@
 import React, { useState } from "react";
 
-export default function Faq() {
-  const [open, setOpen] = useState(null);
+import {
+  ChevronDown,
+  ShieldCheck,
+  Wallet,
+  FileCheck2,
+  Building2,
+  Sparkles,
+} from "lucide-react";
 
-  // FAQ LIST
+export default function Faq() {
+
+  const [open, setOpen] =
+    useState(null);
+
   const faqs = [
     {
       category: "General",
+
+      icon: (
+        <Sparkles className="w-6 h-6 text-red-500" />
+      ),
+
       items: [
         {
           q: "What is RentChain?",
-          a: "RentChain is a blockchain-powered rental platform that manages property listings, tenant requests, rent payments, and rental agreements using secure smart contracts. It ensures transparency, eliminates fraud, and makes renting seamless.",
+
+          a: "RentChain is a blockchain-powered rental platform that simplifies property renting using smart contracts, digital agreements, secure payments, and decentralized escrow systems.",
         },
+
         {
-          q: "Do I need to understand blockchain to use RentChain?",
-          a: "No. All blockchain functions happen behind the scenes. You interact with RentChain just like a regular rental platform — clean UI, simple steps, and instant results.",
+          q: "Do I need blockchain knowledge to use RentChain?",
+
+          a: "No. RentChain is designed for everyone. Blockchain technology works behind the scenes while you enjoy a modern and simple rental experience.",
         },
       ],
     },
 
     {
-      category: "Smart Contract & Agreements",
+      category:
+        "Smart Contracts & Agreements",
+
+      icon: (
+        <FileCheck2 className="w-6 h-6 text-red-500" />
+      ),
+
       items: [
         {
-          q: "How does the digital rental agreement work?",
-          a: "RentChain uses smart contracts stored on blockchain. When a landlord and tenant agree, the contract is signed digitally and stored immutably. No one can modify or delete it, protecting both parties.",
+          q: "How do smart contracts work?",
+
+          a: "Once a landlord and tenant agree, RentChain generates a blockchain-secured lease agreement that is digitally signed and permanently stored.",
         },
+
         {
-          q: "Is the digital agreement legally valid?",
-          a: "Yes. Digital signatures are legally accepted under the IT Act in India. Additionally, blockchain timestamps add tamper-proof verification, strengthening the legality of the agreement.",
+          q: "Can agreements be changed later?",
+
+          a: "No. Smart contracts are immutable after signing. Any modifications require a completely new agreement signed by both parties.",
         },
+
         {
-          q: "Can smart contracts be changed after signing?",
-          a: "No. A smart contract is immutable. If changes are needed, a new agreement must be created and mutually signed.",
+          q: "Are digital agreements legally valid?",
+
+          a: "Yes. Digital signatures are legally recognized, and blockchain timestamps add tamper-proof verification for additional trust and transparency.",
         },
       ],
     },
 
     {
       category: "Payments",
+
+      icon: (
+        <Wallet className="w-6 h-6 text-red-500" />
+      ),
+
       items: [
         {
-          q: "How do rent and deposit payments work?",
-          a: "RentChain uses Razorpay for secure digital payments. Rent, deposits, and maintenance payments are handled through safe payment links and recorded directly inside your smart contract.",
+          q: "How are payments handled?",
+
+          a: "RentChain supports both Razorpay payments and MetaMask blockchain escrow payments for deposits and rent transfers.",
         },
+
         {
-          q: "Are my payments safe?",
-          a: "Yes. Razorpay is PCI DSS Level 1 compliant, meaning it meets the highest global security standards. All transactions are encrypted and verified.",
+          q: "Are payments secure?",
+
+          a: "Absolutely. Razorpay provides PCI DSS Level 1 security while blockchain escrow ensures transparent and tamper-proof transactions.",
         },
+
         {
-          q: "Do I get payment receipts?",
-          a: "Yes. After every transaction, you receive a digital receipt. Landlords can also track payments from their dashboard.",
+          q: "Do I receive payment receipts?",
+
+          a: "Yes. Every payment generates digital receipts and blockchain transaction records visible inside your dashboard.",
         },
       ],
     },
 
     {
       category: "Tenants",
+
+      icon: (
+        <Building2 className="w-6 h-6 text-red-500" />
+      ),
+
       items: [
         {
-          q: "How can I book a property visit?",
-          a: "Each property has a dedicated appointment section where you can pick a date and time. The landlord receives your request instantly and can accept or decline it from their dashboard.",
+          q: "How do I book a property?",
+
+          a: "Simply browse properties, select your preferred rental duration, and pay securely using Razorpay or blockchain escrow.",
         },
+
         {
-          q: "How do I track my rent payments?",
-          a: "Your dashboard shows monthly rent history, upcoming due dates, and receipts — all linked with your smart contract.",
+          q: "Can I track my agreements and payments?",
+
+          a: "Yes. Your dashboard provides access to active leases, payment history, smart contract status, and receipts.",
         },
       ],
     },
 
     {
       category: "Landlords",
+
+      icon: (
+        <ShieldCheck className="w-6 h-6 text-red-500" />
+      ),
+
       items: [
         {
-          q: "How do I list my property?",
-          a: "Simply go to the Submit Property page, upload images, fill in details, and publish. Your property appears instantly in the marketplace.",
+          q: "How do I list properties?",
+
+          a: "Go to the landlord dashboard, upload property details and images, and publish instantly to the RentChain marketplace.",
         },
+
         {
           q: "Can I manage tenant requests?",
-          a: "Yes. The landlord dashboard includes a complete tenant request section where you can accept or reject viewing requests and handle payments.",
+
+          a: "Yes. The landlord dashboard includes request management, booking approvals, lease signing, and escrow tracking.",
         },
+
         {
-          q: "How do I receive rent?",
-          a: "When the tenant pays rent via Razorpay, you get the payment instantly in your linked account.",
+          q: "How do escrow refunds work?",
+
+          a: "Security deposits can be securely locked in blockchain escrow and automatically released based on lease conditions and damage reports.",
         },
       ],
     },
   ];
 
   return (
-    <div className="space-y-10">
-      {/* HERO */}
-      <section className="section-card text-center space-y-4">
-        <h1 className="hero-title text-4xl md:text-5xl font-bold">FAQs</h1>
-        <p className="text-gray-500 max-w-2xl mx-auto">
-          Everything you need to know about RentChain — from smart contracts to payments to property listing.
-        </p>
+    <div className="bg-gray-50 min-h-screen">
+
+      {/* HERO SECTION */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-black via-gray-900 to-red-900 text-white py-24 px-6">
+
+        <div className="absolute inset-0 opacity-20">
+          <div className="absolute top-0 left-0 w-96 h-96 bg-red-500 rounded-full blur-3xl"></div>
+          <div className="absolute bottom-0 right-0 w-96 h-96 bg-purple-500 rounded-full blur-3xl"></div>
+        </div>
+
+        <div className="relative max-w-5xl mx-auto text-center">
+
+          <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 px-5 py-2 rounded-full mb-6 backdrop-blur-sm">
+
+            <Sparkles className="w-4 h-4 text-red-400" />
+
+            <span className="text-sm">
+              Frequently Asked Questions
+            </span>
+
+          </div>
+
+          <h1 className="text-5xl md:text-6xl font-extrabold leading-tight">
+
+            Everything About
+            <span className="block text-red-500">
+              RentChain
+            </span>
+
+          </h1>
+
+          <p className="mt-6 text-lg text-gray-300 leading-relaxed max-w-3xl mx-auto">
+
+            Learn how RentChain uses blockchain technology, smart contracts,
+            secure payments, and decentralized escrow systems to modernize
+            property rentals.
+
+          </p>
+
+        </div>
+
       </section>
 
-      {/* FAQ CATEGORIES */}
-      {faqs.map((cat, idx) => (
-        <section key={idx} className="section-card space-y-6">
-          <h2 className="text-2xl font-bold">{cat.category}</h2>
+      {/* FAQ CONTENT */}
+      <section className="max-w-6xl mx-auto px-6 py-20">
 
-          {cat.items.map((faq, index) => {
-            const key = `${idx}-${index}`;
-            const isOpen = open === key;
+        <div className="space-y-12">
 
-            return (
-              <div
-                key={key}
-                className="preview-card cursor-pointer p-4"
-                onClick={() => setOpen(isOpen ? null : key)}
-              >
-                <div className="flex items-center justify-between">
-                  <h3 className="font-semibold text-lg">{faq.q}</h3>
-                  <span className="text-xl">{isOpen ? "−" : "+"}</span>
+          {faqs.map((cat, idx) => (
+
+            <div
+              key={idx}
+              className="bg-white rounded-[2rem] shadow-xl border overflow-hidden"
+            >
+
+              {/* CATEGORY HEADER */}
+              <div className="flex items-center gap-4 px-8 py-6 border-b bg-gray-50">
+
+                <div className="bg-red-100 p-3 rounded-2xl">
+                  {cat.icon}
                 </div>
 
-                {isOpen && (
-                  <p className="text-gray-600 mt-2 leading-relaxed">{faq.a}</p>
-                )}
+                <h2 className="text-2xl font-bold text-gray-900">
+                  {cat.category}
+                </h2>
+
               </div>
-            );
-          })}
-        </section>
-      ))}
+
+              {/* FAQ ITEMS */}
+              <div className="divide-y">
+
+                {cat.items.map(
+                  (faq, index) => {
+
+                    const key =
+                      `${idx}-${index}`;
+
+                    const isOpen =
+                      open === key;
+
+                    return (
+
+                      <div
+                        key={key}
+                        className="transition-all duration-300"
+                      >
+
+                        {/* QUESTION */}
+                        <button
+                          onClick={() =>
+                            setOpen(
+                              isOpen
+                                ? null
+                                : key
+                            )
+                          }
+                          className="w-full flex items-center justify-between px-8 py-6 text-left hover:bg-gray-50 transition"
+                        >
+
+                          <h3 className="text-lg md:text-xl font-semibold text-gray-800 pr-6">
+                            {faq.q}
+                          </h3>
+
+                          <div
+                            className={`transition-transform duration-300 ${
+                              isOpen
+                                ? "rotate-180"
+                                : ""
+                            }`}
+                          >
+
+                            <ChevronDown className="w-6 h-6 text-red-500" />
+
+                          </div>
+
+                        </button>
+
+                        {/* ANSWER */}
+                        <div
+                          className={`overflow-hidden transition-all duration-300 ${
+                            isOpen
+                              ? "max-h-96 opacity-100"
+                              : "max-h-0 opacity-0"
+                          }`}
+                        >
+
+                          <div className="px-8 pb-6">
+
+                            <div className="bg-gray-50 border rounded-2xl p-6">
+
+                              <p className="text-gray-600 leading-relaxed text-lg">
+                                {faq.a}
+                              </p>
+
+                            </div>
+
+                          </div>
+
+                        </div>
+
+                      </div>
+                    );
+                  }
+                )}
+
+              </div>
+
+            </div>
+          ))}
+
+        </div>
+
+      </section>
+
+      {/* CTA */}
+      <section className="pb-24 px-6">
+
+        <div className="max-w-5xl mx-auto bg-gradient-to-r from-red-500 to-red-700 rounded-[2rem] p-12 text-white text-center shadow-2xl">
+
+          <h2 className="text-4xl font-bold">
+            Still Have Questions?
+          </h2>
+
+          <p className="mt-4 text-lg text-red-100">
+            Our platform is designed to make renting secure, transparent,
+            and effortless for everyone.
+          </p>
+
+          <button className="mt-8 bg-white text-red-600 px-8 py-4 rounded-2xl font-semibold hover:scale-105 transition">
+            Contact Support
+          </button>
+
+        </div>
+
+      </section>
+
     </div>
   );
 }

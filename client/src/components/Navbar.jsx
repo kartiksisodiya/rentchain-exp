@@ -107,7 +107,7 @@ const Navbar = () => {
           to="/"
           className="text-2xl font-bold text-red-500 tracking-tight"
         >
-          RentChain<span className="text-gray-800">X</span>
+          BlockBricks<span className="text-gray-800"></span>
         </Link>
 
         {/* Desktop Menu */}

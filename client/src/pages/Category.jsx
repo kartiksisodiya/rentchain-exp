@@ -1,66 +1,96 @@
-// // import React from 'react'
-// // import { useParams } from 'react-router-dom'
-// // import sampleData from "../data/sampleProperties";
-// // import PropertyCard from '../components/PropertyCard'
+import React from "react";
 
-// // export default function Category(){
-// //   const { loc } = useParams()
-// //   const filtered = sampleData.filter(p => p.location.toLowerCase() === (loc || 'los angeles').toLowerCase())
+import { useParams } from "react-router-dom";
 
-// //   return (
-// //     <div>
-// //       <h1 className="text-2xl font-bold mb-4">Properties in {loc || 'Los Angeles'}</h1>
-// //       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-// //         {filtered.map(p => <PropertyCard key={p.id} p={p} />)}
-// //       </div>
-// //     </div>
-// //   )
-// // }
-// import React from 'react'
-// import { useParams } from 'react-router-dom'
-// import sampleData from "../data/sampleProperties";
-// import PropertyCard from '../components/PropertyCard'
+import sampleData from "../data/sampleProperties";
 
-// export default function Category(){
-//   const { loc } = useParams()
-//   const filtered = sampleData.filter(p => p.location.toLowerCase() === (loc || 'los angeles').toLowerCase())
-
-//   return (
-//     <div>
-//       <h1 className="text-2xl font-bold mb-4">Properties in {loc || 'Los Angeles'}</h1>
-//       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-//         {filtered.map(p => <PropertyCard key={p.id} p={p} />)}
-//       </div>
-//     </div>
-//   )
-// }
-import React from 'react'
-import { useParams } from 'react-router-dom'
-import sampleData from "../data/sampleProperties"
-import PropertyCard from '../components/PropertyCard'
+import PropertyCard from "../components/PropertyCard";
 
 export default function Category() {
-  const { loc } = useParams()
-  const locationName = loc ? loc.replace(/-/g, ' ') : 'Los Angeles'
 
-  // Filter properties by location (case-insensitive)
-  const filtered = sampleData.filter(
-    (p) => (p.location || '').toLowerCase() === locationName.toLowerCase()
-  )
+  const { loc } =
+    useParams();
+
+  // Format location name
+  const locationName =
+    loc
+      ? loc.replace(
+          /-/g,
+          " "
+        )
+      : "Los Angeles";
+
+  // Filter properties
+  const filtered =
+    sampleData.filter(
+      (p) =>
+        (
+          p.location || ""
+        )
+          .toLowerCase()
+          .trim() ===
+        locationName
+          .toLowerCase()
+          .trim()
+    );
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-3xl font-bold mb-4">Properties in {locationName}</h1>
+    <div className="max-w-7xl mx-auto px-4 py-10">
 
+      {/* HEADER */}
+      <div className="mb-10">
+
+        <h1 className="text-4xl font-bold text-gray-900">
+          Properties in{" "}
+          <span className="text-red-500 capitalize">
+            {locationName}
+          </span>
+        </h1>
+
+        <p className="text-gray-500 mt-2">
+          Explore available rental properties in this location.
+        </p>
+
+      </div>
+
+      {/* PROPERTY GRID */}
       {filtered.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filtered.map((p) => (
-            <PropertyCard key={p.id} p={p} />
-          ))}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+
+          {filtered.map(
+            (p) => (
+
+              <PropertyCard
+                key={
+                  p.id
+                }
+                p={p}
+              />
+            )
+          )}
+
         </div>
+
       ) : (
-        <p className="text-gray-500">No properties found in {locationName}.</p>
+
+        <div className="bg-white border rounded-2xl shadow-sm p-10 text-center">
+
+          <h2 className="text-2xl font-bold text-gray-800 mb-3">
+            No Properties Found
+          </h2>
+
+          <p className="text-gray-500">
+            There are currently no listings available in{" "}
+            <span className="font-semibold capitalize">
+              {locationName}
+            </span>.
+          </p>
+
+        </div>
+
       )}
+
     </div>
-  )
+  );
 }

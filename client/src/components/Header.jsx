@@ -8,13 +8,13 @@ export default function Header(){
         <Link to="/" className="flex items-center gap-3">
           {/* 👇 Logo from public/images/ */}
           <img 
-            src="/images/rentchain-logo.png"  // place rentchain-logo.png inside public/images/
-            alt="RentChain Logo" 
+            src="/images/BlockBricks-logo.png"  // place BlockBricks-logo.png inside public/images/
+            alt="BlockBricks Logo" 
             className="w-10 h-10 object-contain rounded-lg" 
           />
 
           <div>
-            <div className="font-bold text-lg">RentChain</div>
+            <div className="font-bold text-lg">BlockBricks</div>
             <div className="text-xs text-gray-400 -mt-1"></div>
           </div>
         </Link>
